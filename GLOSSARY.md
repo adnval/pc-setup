@@ -23,10 +23,13 @@ A Source that is a stable publisher download link, either one that always points
 A Source that is the latest release of a GitHub repository, with one asset picked from it by a filename pattern.
 
 **Installer Type**:
-The format of what a Source delivers, which determines how it is installed: MSI, EXE, Portable, or Script. An MSI or EXE may arrive wrapped in an archive.
+The format of what a Source delivers, which determines how it is installed: MSI, EXE, Portable, Script, or Custom. An MSI or EXE may arrive wrapped in an archive.
 
 **Script Install**:
 An App installed by running a publisher's PowerShell script rather than an installer program.
+
+**Custom Install**:
+An App whose verified download is handed to an install script kept in this repo, for an App whose own installer can't be told where to install.
 
 **Portable App**:
 An App delivered as an archive that is extracted into its own folder under Program Files and given a Start Menu shortcut, rather than run as an installer.

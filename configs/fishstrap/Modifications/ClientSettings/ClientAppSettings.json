@@ -1,0 +1,13 @@
+{
+  "FFlagHandleAltEnterFullscreenManually": "False",
+  "FIntDebugForceMSAASamples": "1",
+  "DFFlagDisableDPIScale": "True",
+  "FFlagDebugGraphicsPreferVulkan": "True",
+  "DFFlagTextureQualityOverrideEnabled": "True",
+  "DFFlagDebugPauseVoxelizer": "False",
+  "DFIntDebugFRMQualityLevelOverride": "7",
+  "DFIntTextureQualityOverride": "3",
+  "FIntGrassMovementReducedMotionFactor": "0",
+  "FIntFRMMinGrassDistance": "0",
+  "FIntFRMMaxGrassDistance": "0"
+}
