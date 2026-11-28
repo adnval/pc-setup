@@ -3,5 +3,8 @@
   "source": { "type": "github", "repo": "mifi/lossless-cut", "asset": "LosslessCut-win-x64.7z" },
   "installer": { "type": "portable", "exe": "LosslessCut.exe" },
   "startup": false,
-  "allowUnsigned": true
+  "allowUnsigned": true,
+  "configFiles": [
+    {"source": "losslesscut/config.json", "target": "%APPDATA%\\LosslessCut\\config.json"}
+  ]
 }
