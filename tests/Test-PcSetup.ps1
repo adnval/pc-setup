@@ -55,6 +55,10 @@ try {
     Check 'lone hash ignored in shared file' { $null -eq (Find-ChecksumInText "$h1`n" 'tool.zip') }
     Check 'missing name gives null'   { $null -eq (Find-ChecksumInText "$h1  a.zip`n$h2  b.zip" 'c.zip') }
 
+    Check 'url template {version}'    { (Expand-SourceUrl 'https://h/DDU%20v{version}_setup.exe' 'v18.1.6.3') -eq 'https://h/DDU%20v18.1.6.3_setup.exe' }
+    Check 'url template {tag}'        { (Expand-SourceUrl 'https://h/{tag}/x.zip' 'v2.0') -eq 'https://h/v2.0/x.zip' }
+    Set-Content (Join-Path $bad 'g.json') '{ "name": "G", "source": { "type": "github", "repo": "o/r", "asset": "*.exe", "url": "https://h/{version}" }, "installer": { "type": "exe", "args": "" }, "detect": "C:\\g.exe" }'
+    Check 'asset and url both rejected' { Throws { Read-AppManifest (Join-Path $bad 'g.json') } "*either 'asset' or*" }
     # --- startup command parsing
     Check 'quoted command'            { (Get-CommandExecutable '"C:\Program Files\A\a.exe" --min') -eq 'C:\Program Files\A\a.exe' }
     Check 'unquoted with spaces'      { (Get-CommandExecutable 'C:\Program Files\A\a.exe --min') -eq 'C:\Program Files\A\a.exe' }

@@ -40,7 +40,8 @@ function Read-AppManifest([string]$Path) {
         'direct' { if (-not (Get-Prop $source 'url')) { throw "${id}: direct source needs 'url'" } }
         'github' {
             if (-not (Get-Prop $source 'repo')) { throw "${id}: github source needs 'repo'" }
-            if (-not (Get-Prop $source 'asset')) { throw "${id}: github source needs 'asset'" }
+            $hasAsset = [bool](Get-Prop $source 'asset'); $hasUrl = [bool](Get-Prop $source 'url')
+            if ($hasAsset -eq $hasUrl) { throw "${id}: github source needs either 'asset' or a 'url' template with {version}" }
         }
         default { throw "${id}: source.type must be 'direct' or 'github'" }
     }
@@ -214,6 +215,11 @@ function Find-ChecksumInText([string]$Text, [string]$FileName, [switch]$AssetSpe
     return $null
 }
 
+# Fills a URL template from a release tag: {tag} is the tag as-is, {version} drops a leading "v".
+function Expand-SourceUrl([string]$Template, [string]$Tag) {
+    return $Template.Replace('{tag}', $Tag).Replace('{version}', ($Tag -replace '^[vV]', ''))
+}
+
 # Returns @{ Url; FileName; Expected = @(@{ Hash; From }) }.
 function Resolve-Download($App) {
     $src = $App.Source
@@ -227,6 +233,14 @@ function Resolve-Download($App) {
 
     $release = Invoke-RestMethod -UseBasicParsing -Headers (Get-GitHubHeaders) `
         -Uri "https://api.github.com/repos/$($src.repo)/releases/latest"
+    $template = Get-Prop $src 'url'
+    if ($template) {
+        # The release only says which version is current; the file comes from the publisher's own host.
+        $url = Expand-SourceUrl $template $release.tag_name
+        $ext = @{ msi = '.msi'; exe = '.exe'; portable = ''; script = '.ps1' }[$App.InstallerType]
+        $leaf = [Uri]::UnescapeDataString([IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
+        return @{ Url = $url; FileName = $(if ($leaf) { $leaf } else { "$($App.Id)$ext" }); Expected = @() }
+    }
     $asset = Select-ReleaseAsset $release.assets $src.asset
     $expected = @()
     $digest = Get-Prop $asset 'digest'
@@ -477,6 +491,6 @@ function Invoke-PcSetup($Apps, [string]$ConfigsDir) {
     return $results
 }
 
-Export-ModuleMember -Function ConvertTo-StartupSetting, Expand-Installer, Read-AppManifest, Read-AppManifests, Test-AppInstalled, Update-Selection, Show-AppMenu,
+Export-ModuleMember -Function Expand-SourceUrl, ConvertTo-StartupSetting, Expand-Installer, Read-AppManifest, Read-AppManifests, Test-AppInstalled, Update-Selection, Show-AppMenu,
     Select-ReleaseAsset, Find-ChecksumInText, Get-CommandExecutable, Test-PathInside, Get-ArchiveRoot,
     Find-StartupEntries, Install-ConfigFiles, Install-App, Invoke-PcSetup

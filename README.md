@@ -29,6 +29,7 @@ Add `apps/<id>.json`. The `<id>` is what `-Only` takes, and Apps install in alph
   "name": "Visual Studio Code",                  // display name; Portable Apps use it for their folder and shortcut
   "source": { "type": "direct", "url": "https://..." },
   //        { "type": "github", "repo": "owner/repo", "asset": "*-x64.msi" }   wildcard must match exactly one asset
+  //        { "type": "github", "repo": "owner/repo", "url": "https://publisher/app-{version}.exe" }   release gives the version; file comes from the publisher
   "installer": { "type": "exe", "args": "/VERYSILENT" },
   //           { "type": "msi", "args": "OPTIONAL=PROPS" }                      always run with /qn /norestart
   //           { "type": "portable", "exe": "tool.exe", "path": true }          zip/7z/tar extracted to Program Files\<name>
