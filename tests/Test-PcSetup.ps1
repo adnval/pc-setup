@@ -68,7 +68,7 @@ try {
     # --- archive flattening
     $one = Join-Path $tmp 'one'; New-Item -ItemType Directory "$one\tool-1.0" -Force | Out-Null; Set-Content "$one\tool-1.0\t.exe" ''
     $flat = Join-Path $tmp 'flat'; New-Item -ItemType Directory $flat | Out-Null; Set-Content "$flat\t.exe" ''; Set-Content "$flat\README" ''
-    Check 'single top folder unwrapped' { (Get-ArchiveRoot $one) -eq "$one\tool-1.0" }
+    Check 'single top folder unwrapped' { (Get-Item (Get-ArchiveRoot $one)).FullName -eq (Get-Item "$one\tool-1.0").FullName }   # FullName: CI's TEMP is an 8.3 short path
     Check 'flat archive left as is'     { (Get-ArchiveRoot $flat) -eq $flat }
 
     # --- Config Files
