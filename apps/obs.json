@@ -3,5 +3,11 @@
   "source": { "type": "github", "repo": "obsproject/obs-studio", "asset": "OBS-Studio-*-Windows-x64-Installer.exe" },
   "installer": { "type": "exe", "args": "/S" },
   "detect": "%ProgramFiles%\\obs-studio\\bin\\64bit\\obs64.exe",
-  "startup": { "args": "--minimize-to-tray --startreplaybuffer" }
+  "startup": { "args": "--minimize-to-tray --startreplaybuffer" },
+  "configFiles": [
+    {"source": "obs/user.ini", "target": "%APPDATA%\\obs-studio\\user.ini"},
+    {"source": "obs/basic/profiles/MAIN_PROFILE/basic.ini", "target": "%APPDATA%\\obs-studio\\basic\\profiles\\MAIN_PROFILE\\basic.ini"},
+    {"source": "obs/basic/profiles/MAIN_PROFILE/recordEncoder.json", "target": "%APPDATA%\\obs-studio\\basic\\profiles\\MAIN_PROFILE\\recordEncoder.json"},
+    {"source": "obs/basic/scenes/MAIN_SCENES.json", "target": "%APPDATA%\\obs-studio\\basic\\scenes\\MAIN_SCENES.json"}
+  ]
 }
