@@ -1,7 +1,7 @@
 {
   "name": "Spotify (SpotX)",
   "source": { "type": "direct", "url": "https://raw.githubusercontent.com/SpotX-Official/SpotX/refs/heads/main/run.ps1" },
-  "installer": { "type": "script", "args": "-new_theme -block_update_on -no_pause -DisableStartup -confirm_uninstall_ms_spoti -confirm_spoti_recomended_over" },
+  "installer": { "type": "script", "args": "-confirm_uninstall_ms_spoti -confirm_spoti_recomended_over -podcasts_off -block_update_on -new_theme -adsections_off -lyrics_stat spotify -no_pause -DisableStartup" },
   "detect": "%APPDATA%\\Spotify\\Spotify.exe",
   "startup": { "disable": ["Spotify"] },
   "allowUnsigned": true
