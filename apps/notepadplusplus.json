@@ -1,0 +1,7 @@
+{
+  "name": "Notepad++",
+  "source": { "type": "github", "repo": "notepad-plus-plus/notepad-plus-plus", "asset": "npp.*.Installer.x64.exe" },
+  "installer": { "type": "exe", "args": "/S" },
+  "detect": "%ProgramFiles%\\Notepad++\\notepad++.exe",
+  "startup": false
+}

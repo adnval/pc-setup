@@ -1,0 +1,7 @@
+{
+  "name": "Lightshot",
+  "source": { "type": "direct", "url": "https://app.prntscr.com/build/setup-lightshot.exe" },
+  "installer": { "type": "exe", "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" },
+  "detect": "%ProgramFiles(x86)%\\Skillbrains\\lightshot\\Lightshot.exe",
+  "startup": true
+}

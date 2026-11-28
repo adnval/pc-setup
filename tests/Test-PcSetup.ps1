@@ -29,9 +29,10 @@ try {
     # --- manifests
     $apps = @(Read-AppManifests (Join-Path $PSScriptRoot '..\apps'))
     Check 'sample manifests load'     { $apps.Count -ge 1 -and ($apps | Where-Object { -not $_.Name }).Count -eq 0 }
-    Check 'portable detect path'      { $rg = $apps | Where-Object Id -eq 'ripgrep'; $rg.DetectPath -eq (Join-Path $env:ProgramFiles 'ripgrep\rg.exe') }
 
     $bad = Join-Path $tmp 'bad'; New-Item -ItemType Directory $bad | Out-Null
+    Set-Content (Join-Path $bad 'p.json') '{ "name": "Some Tool", "source": { "type": "direct", "url": "https://e/p.zip" }, "installer": { "type": "portable", "exe": "bin\\tool.exe" } }'
+    Check 'portable detect path'      { (Read-AppManifest (Join-Path $bad 'p.json')).DetectPath -eq (Join-Path $env:ProgramFiles 'Some Tool\bin\tool.exe') }
     Set-Content (Join-Path $bad 'x.json') '{ "name": "X", "source": { "type": "direct", "url": "https://e/x" }, "installer": { "type": "exe" }, "detect": "C:\\x.exe" }'
     Check 'exe without args rejected' { Throws { Read-AppManifest (Join-Path $bad 'x.json') } "*needs 'args'*" }
     Set-Content (Join-Path $bad 'y.json') '{ "name": "Y", "source": { "type": "ftp" }, "installer": { "type": "msi" }, "detect": "C:\\y.exe" }'
@@ -54,6 +55,10 @@ try {
     Check 'lone hash ignored in shared file' { $null -eq (Find-ChecksumInText "$h1`n" 'tool.zip') }
     Check 'missing name gives null'   { $null -eq (Find-ChecksumInText "$h1  a.zip`n$h2  b.zip" 'c.zip') }
 
+    Check 'url template {version}'    { (Expand-SourceUrl 'https://h/DDU%20v{version}_setup.exe' 'v18.1.6.3') -eq 'https://h/DDU%20v18.1.6.3_setup.exe' }
+    Check 'url template {tag}'        { (Expand-SourceUrl 'https://h/{tag}/x.zip' 'v2.0') -eq 'https://h/v2.0/x.zip' }
+    Set-Content (Join-Path $bad 'g.json') '{ "name": "G", "source": { "type": "github", "repo": "o/r", "asset": "*.exe", "url": "https://h/{version}" }, "installer": { "type": "exe", "args": "" }, "detect": "C:\\g.exe" }'
+    Check 'asset and url both rejected' { Throws { Read-AppManifest (Join-Path $bad 'g.json') } "*either 'asset' or*" }
     # --- startup command parsing
     Check 'quoted command'            { (Get-CommandExecutable '"C:\Program Files\A\a.exe" --min') -eq 'C:\Program Files\A\a.exe' }
     Check 'unquoted with spaces'      { (Get-CommandExecutable 'C:\Program Files\A\a.exe --min') -eq 'C:\Program Files\A\a.exe' }
@@ -79,6 +84,29 @@ try {
     Remove-Item "$target.bak"
     Install-ConfigFiles $app $configs
     Check 'identical file not backed up' { -not (Test-Path "$target.bak") }
+
+    # --- Startup Setting parsing
+    $j = { param($s) ConvertTo-StartupSetting ($s | ConvertFrom-Json) 'x' }
+    Check 'startup omitted'           { $null -eq (ConvertTo-StartupSetting $null 'x') }
+    Check 'startup true'              { $s = & $j 'true'; $s.Mode -eq 'on' -and $s.Args -eq '' }
+    Check 'startup false'             { $s = & $j 'false'; $s.Mode -eq 'off' -and $s.Disable.Count -eq 0 }
+    Check 'startup with args'         { $s = & $j '{ "args": "--min" }'; $s.Mode -eq 'on' -and $s.Args -eq '--min' }
+    Check 'startup with disable'      { $s = & $j '{ "disable": ["Discord"] }'; $s.Mode -eq 'off' -and $s.Disable[0] -eq 'Discord' }
+    Check 'args and disable rejected' { Throws { & $j '{ "args": "", "disable": [] }' } "*not both*" }
+    Check 'startup string rejected'   { Throws { & $j '"yes"' } "*'startup' must be*" }
+
+    # --- script installers and installers inside archives
+    Set-Content (Join-Path $bad 's.json') '{ "name": "S", "source": { "type": "direct", "url": "https://e/run.ps1" }, "installer": { "type": "script", "args": "-x" }, "detect": "C:\\s.exe" }'
+    Check 'script installer accepted' { (Read-AppManifest (Join-Path $bad 's.json')).InstallerType -eq 'script' }
+    Set-Content (Join-Path $bad 'e.json') '{ "name": "E", "source": { "type": "direct", "url": "https://e/e.zip" }, "installer": { "type": "portable", "exe": "e.exe", "extract": "*.exe" } }'
+    Check 'extract rejected for portable' { Throws { Read-AppManifest (Join-Path $bad 'e.json') } "*'extract' only applies*" }
+    $zsrc = Join-Path $tmp 'zsrc'; New-Item -ItemType Directory "$zsrc\inner" -Force | Out-Null
+    Set-Content "$zsrc\inner\tool.1.0.install.x64.exe" 'x'; Set-Content "$zsrc\readme.txt" 'r'
+    Compress-Archive -Path "$zsrc\*" -DestinationPath "$tmp\w.zip"
+    $wd = Join-Path $tmp 'wd'; New-Item -ItemType Directory $wd | Out-Null
+    Check 'installer found inside archive' { (Split-Path -Leaf (Expand-Installer "$tmp\w.zip" 'tool.*.install.x64.exe' $wd)) -eq 'tool.1.0.install.x64.exe' }
+    $wd2 = Join-Path $tmp 'wd2'; New-Item -ItemType Directory $wd2 | Out-Null
+    Check 'missing installer in archive throws' { Throws { Expand-Installer "$tmp\w.zip" '*.msi' $wd2 } '*0 files matching*' }
 
     # --- Startup scan (read-only)
     Check 'startup scan of unrelated dir is empty' { @(Find-StartupEntries $tmp).Count -eq 0 }

@@ -1,0 +1,7 @@
+{
+  "name": "Discord",
+  "source": { "type": "direct", "url": "https://discord.com/api/download?platform=win" },
+  "installer": { "type": "exe", "args": "-s" },
+  "detect": "%LOCALAPPDATA%\\Discord\\Update.exe",
+  "startup": { "disable": ["Discord"] }
+}

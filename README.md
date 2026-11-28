@@ -29,12 +29,15 @@ Add `apps/<id>.json`. The `<id>` is what `-Only` takes, and Apps install in alph
   "name": "Visual Studio Code",                  // display name; Portable Apps use it for their folder and shortcut
   "source": { "type": "direct", "url": "https://..." },
   //        { "type": "github", "repo": "owner/repo", "asset": "*-x64.msi" }   wildcard must match exactly one asset
+  //        { "type": "github", "repo": "owner/repo", "url": "https://publisher/app-{version}.exe" }   release gives the version; file comes from the publisher
   "installer": { "type": "exe", "args": "/VERYSILENT" },
   //           { "type": "msi", "args": "OPTIONAL=PROPS" }                      always run with /qn /norestart
   //           { "type": "portable", "exe": "tool.exe", "path": true }          zip/7z/tar extracted to Program Files\<name>
-  "detect": "%ProgramFiles%\\Microsoft VS Code\\Code.exe",  // required for msi/exe; proves the App is installed
+  //           { "type": "script", "args": "-flag" }                            a publisher's .ps1, run with powershell -File
+  //           { "type": "exe", "extract": "*.install.exe", "args": "/auto" }   msi/exe that ships inside an archive
+  "detect": "%ProgramFiles%\\Microsoft VS Code\\Code.exe",  // required for msi/exe/script; proves the App is installed
   "configFiles": [ { "source": "vscode/settings.json", "target": "%APPDATA%\\Code\\User\\settings.json" } ],
-  "startup": false,                               // true | false | { "args": "--minimized" } | omit to leave alone
+  "startup": false,                               // true | { "args": "..." } | false | { "disable": ["RunName"] } | omit to leave alone
   "sha256": "…",                                  // optional, for a pinned Direct URL
   "allowUnsigned": false                          // set to true to accept installers without a valid Authenticode signature
 }
@@ -42,7 +45,7 @@ Add `apps/<id>.json`. The `<id>` is what `-Only` takes, and Apps install in alph
 
 - **Verification:** an msi or exe must have a valid Authenticode signature. For a Portable App, the named exe is checked after extraction. GitHub Release downloads are also checked against GitHub's asset digest and any published checksum file. Set `GITHUB_TOKEN` if you hit the API rate limit.
 - **Config Files:** the `source` path is relative to `configs/`. When an existing target file differs, it's saved as `<target>.bak` first.
-- **Startup:** `true` adds an `HKCU\...\Run` entry for the App. `false` disables, the same way Task Manager does, every Run-key entry and Startup-folder shortcut that points into the App's folder.
+- **Startup:** `false` disables, the same way Task Manager does, every Run-key entry and Startup-folder shortcut that points into the App's folder. `{ "disable": [...] }` does the same, and also disables those Run-key names ahead of time, for Apps that only register themselves the first time they launch (Discord, Spotify). `true` or `{ "args": ... }` first enables any startup entry the App already registered. If there is none, it creates `<name>.lnk` in your Startup folder, with the working directory set to the exe's folder, which OBS needs.
 - **Hook:** an optional `apps/<id>.hook.ps1` runs last, for anything else, such as extensions, registry tweaks or scheduled tasks. Write it so it's safe to re-run. A scheduled task must not point at files in this repo, because the bootstrap's copy of the repo is deleted after the Run.
 
 ## Tests
