@@ -35,7 +35,8 @@ Add `apps/<id>.json`. The `<id>` is what `-Only` takes, and Apps install in alph
   //           { "type": "msi", "args": "OPTIONAL=PROPS" }                      always run with /qn /norestart
   //           { "type": "script", "args": "-flag" }                            a publisher's .ps1, run with powershell -File
   //           { "type": "exe", "extract": "*.install.exe", "args": "/auto" }   msi/exe that ships inside an archive
-  // "detect": "%ProgramFiles%\\App\\app.exe",    // required for msi/exe/script; proves the App is installed (Portable Apps don't need it)
+  //           { "type": "custom" }                                             apps/<id>.install.ps1 -Installer <verified download> does the install
+  // "detect": "%ProgramFiles%\\App\\app.exe",    // required for msi/exe/script/custom; proves the App is installed (Portable Apps don't need it)
   "configFiles": [ { "source": "mpv/mpv.conf", "target": "%APPDATA%\\mpv\\mpv.conf" } ],   // source is under configs/
   "startup": false,                               // true | { "args": "..." } | false | { "disable": ["RunName"] } | omit to leave alone
   "sha256": "…",                                  // optional, for a pinned Direct URL

@@ -100,6 +100,10 @@ try {
     Check 'script installer accepted' { (Read-AppManifest (Join-Path $bad 's.json')).InstallerType -eq 'script' }
     Set-Content (Join-Path $bad 'e.json') '{ "name": "E", "source": { "type": "direct", "url": "https://e/e.zip" }, "installer": { "type": "portable", "exe": "e.exe", "extract": "*.exe" } }'
     Check 'extract rejected for portable' { Throws { Read-AppManifest (Join-Path $bad 'e.json') } "*'extract' only applies*" }
+    Set-Content (Join-Path $bad 'c.json') '{ "name": "C", "source": { "type": "direct", "url": "https://e/c.exe" }, "installer": { "type": "custom" }, "detect": "C:\\c.exe" }'
+    Check 'custom without install script rejected' { Throws { Read-AppManifest (Join-Path $bad 'c.json') } "*needs apps/c.install.ps1*" }
+    Set-Content (Join-Path $bad 'c.install.ps1') 'param($Installer)'
+    Check 'custom install script found' { (Read-AppManifest (Join-Path $bad 'c.json')).InstallScript -eq (Join-Path $bad 'c.install.ps1') }
     $zsrc = Join-Path $tmp 'zsrc'; New-Item -ItemType Directory "$zsrc\inner" -Force | Out-Null
     Set-Content "$zsrc\inner\tool.1.0.install.x64.exe" 'x'; Set-Content "$zsrc\readme.txt" 'r'
     Compress-Archive -Path "$zsrc\*" -DestinationPath "$tmp\w.zip"

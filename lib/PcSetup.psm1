@@ -54,7 +54,12 @@ function Read-AppManifest([string]$Path) {
         'exe' { if ($null -eq (Get-Prop $installer 'args')) { throw "${id}: exe installer needs 'args' (its silent switches)" } }
         'portable' { if (-not (Get-Prop $installer 'exe')) { throw "${id}: portable installer needs 'exe'" } }
         'script' { }
-        default { throw "${id}: installer.type must be 'msi', 'exe', 'portable' or 'script'" }
+        'custom' { }
+        default { throw "${id}: installer.type must be 'msi', 'exe', 'portable', 'script' or 'custom'" }
+    }
+    $installScript = Join-Path (Split-Path -Parent $Path) "$id.install.ps1"
+    if ($installerType -eq 'custom' -and -not (Test-Path -LiteralPath $installScript)) {
+        throw "${id}: custom installer needs apps/$id.install.ps1"
     }
     if ((Get-Prop $installer 'extract') -and $installerType -notin 'msi', 'exe') {
         throw "${id}: 'extract' only applies to msi and exe installers"
@@ -95,6 +100,7 @@ function Read-AppManifest([string]$Path) {
         Sha256        = Get-Prop $json 'sha256'
         AllowUnsigned = [bool](Get-Prop $json 'allowUnsigned' $false)
         HookPath      = $(if (Test-Path -LiteralPath $hook) { $hook } else { $null })
+        InstallScript = $(if ($installerType -eq 'custom') { $installScript } else { $null })
     }
 }
 
@@ -460,6 +466,10 @@ function Install-App($App, [string]$ConfigsDir, [string]$WorkDir) {
             Invoke-Installer $file $App.Installer.args
         }
         'portable' { Install-PortableApp $App $file $appDir }
+        'custom' {
+            Assert-Signature $file $App
+            & $App.InstallScript -Installer $file
+        }
     }
     if (-not (Test-AppInstalled $App)) { throw "installer finished but '$($App.DetectPath)' does not exist" }
 

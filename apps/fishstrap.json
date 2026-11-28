@@ -1,8 +1,13 @@
 {
   "name": "Fishstrap",
   "source": { "type": "github", "repo": "fishstrap/fishstrap", "asset": "Fishstrap.exe" },
-  "installer": { "type": "exe", "args": "-quiet" },
-  "detect": "%LOCALAPPDATA%\\Fishstrap\\Fishstrap.exe",
+  "installer": { "type": "custom" },
+  "detect": "C:\\Games\\Fishstrap\\Fishstrap.exe",
+  "configFiles": [
+    { "source": "fishstrap/Settings.json", "target": "C:\\Games\\Fishstrap\\Settings.json" },
+    { "source": "fishstrap/Modifications/ClientSettings/ClientAppSettings.json", "target": "C:\\Games\\Fishstrap\\Modifications\\ClientSettings\\ClientAppSettings.json" },
+    { "source": "fishstrap/GlobalBasicSettings_13.xml", "target": "%LOCALAPPDATA%\\Roblox\\GlobalBasicSettings_13.xml" }
+  ],
   "startup": false,
   "allowUnsigned": true
 }
