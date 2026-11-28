@@ -150,7 +150,9 @@ function Show-AppMenu($Apps) {
         }
         Write-Host ''
         if ($message) { Write-Host $message -ForegroundColor Yellow }
-        $result = Update-Selection (Read-Host 'Selection') $selected
+        $line = Read-Host 'Selection'
+        if ($null -eq $line) { return @() }   # input closed
+        $result = Update-Selection $line $selected
         $selected = $result.Selected
         $message = $result.Error
         if ($result.Action -eq 'quit') { return @() }

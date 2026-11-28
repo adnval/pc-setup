@@ -44,6 +44,8 @@ try {
         $chosen = @($apps | Where-Object { $_.Id -in $ids })
     } elseif ($All) {
         $chosen = $apps
+    } elseif ([Console]::IsInputRedirected) {
+        throw 'No interactive console for the menu. Run setup.ps1 from a PowerShell window, or pass -All or -Only <ids>.'
     } else {
         $chosen = @(Show-AppMenu $apps)
     }
