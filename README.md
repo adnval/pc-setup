@@ -15,7 +15,7 @@ From a copy of the repo:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1             # menu
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -All
-powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Only 7zip,ripgrep
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Only 7zip,mpv
 ```
 
 In the menu, type numbers to toggle Apps (`1 3 5-7`; `a` selects all, `n` none), press Enter to install, or `q` to quit. Selecting an App that's already installed reinstalls it from the latest Source. The script relaunches itself as administrator. Downloads go to a temporary folder that's deleted when the Run ends.
@@ -26,17 +26,17 @@ Add `apps/<id>.json`. The `<id>` is what `-Only` takes, and Apps install in alph
 
 ```jsonc
 {
-  "name": "Visual Studio Code",                  // display name; Portable Apps use it for their folder and shortcut
-  "source": { "type": "direct", "url": "https://..." },
-  //        { "type": "github", "repo": "owner/repo", "asset": "*-x64.msi" }   wildcard must match exactly one asset
+  "name": "mpv",                                  // display name; Portable Apps use it for their folder and shortcut
+  "source": { "type": "github", "repo": "shinchiro/mpv-winbuild-cmake", "asset": "mpv-x86_64-2*-git-*.7z" },   // wildcard must match exactly one asset
+  //        { "type": "direct", "url": "https://..." }
   //        { "type": "github", "repo": "owner/repo", "url": "https://publisher/app-{version}.exe" }   release gives the version; file comes from the publisher
-  "installer": { "type": "exe", "args": "/VERYSILENT" },
+  "installer": { "type": "portable", "exe": "mpv.exe", "path": true },  // zip/7z/tar extracted to Program Files\<name>
+  //           { "type": "exe", "args": "/VERYSILENT" }
   //           { "type": "msi", "args": "OPTIONAL=PROPS" }                      always run with /qn /norestart
-  //           { "type": "portable", "exe": "tool.exe", "path": true }          zip/7z/tar extracted to Program Files\<name>
   //           { "type": "script", "args": "-flag" }                            a publisher's .ps1, run with powershell -File
   //           { "type": "exe", "extract": "*.install.exe", "args": "/auto" }   msi/exe that ships inside an archive
-  "detect": "%ProgramFiles%\\Microsoft VS Code\\Code.exe",  // required for msi/exe/script; proves the App is installed
-  "configFiles": [ { "source": "vscode/settings.json", "target": "%APPDATA%\\Code\\User\\settings.json" } ],
+  // "detect": "%ProgramFiles%\\App\\app.exe",    // required for msi/exe/script; proves the App is installed (Portable Apps don't need it)
+  "configFiles": [ { "source": "mpv/mpv.conf", "target": "%APPDATA%\\mpv\\mpv.conf" } ],   // source is under configs/
   "startup": false,                               // true | { "args": "..." } | false | { "disable": ["RunName"] } | omit to leave alone
   "sha256": "…",                                  // optional, for a pinned Direct URL
   "allowUnsigned": false                          // set to true to accept installers without a valid Authenticode signature

@@ -7,7 +7,7 @@
 .EXAMPLE
     .\setup.ps1
 .EXAMPLE
-    .\setup.ps1 -Only firefox,vscode
+    .\setup.ps1 -Only 7zip,mpv
 .EXAMPLE
     .\setup.ps1 -All
 #>
