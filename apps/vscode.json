@@ -1,0 +1,6 @@
+{
+  "name": "Visual Studio Code",
+  "source": { "type": "direct", "url": "https://update.code.visualstudio.com/latest/win32-x64/stable" },
+  "installer": { "type": "exe", "args": "/VERYSILENT /NORESTART /MERGETASKS=!runcode" },
+  "detect": "%ProgramFiles%\\Microsoft VS Code\\Code.exe"
+}
