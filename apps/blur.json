@@ -1,0 +1,11 @@
+{
+  "name": "blur",
+  "source": { "type": "github", "repo": "f0e/blur", "asset": "blur-Windows-Installer-x64.exe" },
+  "installer": { "type": "exe", "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /ALLUSERS" },
+  "detect": "%ProgramFiles%\\blur\\blur-gui.exe",
+  "configFiles": [
+    { "source": "blur/.blur-config.cfg", "target": "%APPDATA%\\blur\\.blur-config.cfg" }
+  ],
+  "startup": false,
+  "allowUnsigned": true
+}
