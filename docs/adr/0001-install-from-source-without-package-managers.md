@@ -1,0 +1,3 @@
+# Install Apps from their publishers, not through package managers
+
+Apps are downloaded straight from their publishers, through a Direct URL or a GitHub Release, and installed by this setup itself. We don't use package managers such as winget, Chocolatey or Scoop, because they leave residual files on the machine: their own caches, shims, manifests and runtime. In exchange, this setup takes on the work a package manager would do: finding the current download, choosing silent install arguments, and verifying what it downloads (Authenticode signatures, plus optional SHA-256 hashes for pinned versions).

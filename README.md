@@ -1,0 +1,52 @@
+# pc-setup
+
+Sets up a Windows machine by installing Apps straight from their publishers, without package managers (see [ADR 0001](docs/adr/0001-install-from-source-without-package-managers.md)), and placing their Config Files. It's safe to re-run. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+
+## Running
+
+On a fresh machine:
+
+```powershell
+irm https://raw.githubusercontent.com/adnval/pc-setup/main/bootstrap.ps1 | iex
+```
+
+From a copy of the repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1             # menu
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -All
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Only 7zip,ripgrep
+```
+
+In the menu, type numbers to toggle Apps (`1 3 5-7`; `a` selects all, `n` none), press Enter to install, or `q` to quit. Selecting an App that's already installed reinstalls it from the latest Source. The script relaunches itself as administrator. Downloads go to a temporary folder that's deleted when the Run ends.
+
+## Adding an App
+
+Add `apps/<id>.json`. The `<id>` is what `-Only` takes, and Apps install in alphabetical order by id.
+
+```jsonc
+{
+  "name": "Visual Studio Code",                  // display name; Portable Apps use it for their folder and shortcut
+  "source": { "type": "direct", "url": "https://..." },
+  //        { "type": "github", "repo": "owner/repo", "asset": "*-x64.msi" }   wildcard must match exactly one asset
+  "installer": { "type": "exe", "args": "/VERYSILENT" },
+  //           { "type": "msi", "args": "OPTIONAL=PROPS" }                      always run with /qn /norestart
+  //           { "type": "portable", "exe": "tool.exe", "path": true }          zip/7z/tar extracted to Program Files\<name>
+  "detect": "%ProgramFiles%\\Microsoft VS Code\\Code.exe",  // required for msi/exe; proves the App is installed
+  "configFiles": [ { "source": "vscode/settings.json", "target": "%APPDATA%\\Code\\User\\settings.json" } ],
+  "startup": false,                               // true | false | { "args": "--minimized" } | omit to leave alone
+  "sha256": "…",                                  // optional, for a pinned Direct URL
+  "allowUnsigned": false                          // set to true to accept installers without a valid Authenticode signature
+}
+```
+
+- **Verification:** an msi or exe must have a valid Authenticode signature. For a Portable App, the named exe is checked after extraction. GitHub Release downloads are also checked against GitHub's asset digest and any published checksum file. Set `GITHUB_TOKEN` if you hit the API rate limit.
+- **Config Files:** the `source` path is relative to `configs/`. When an existing target file differs, it's saved as `<target>.bak` first.
+- **Startup:** `true` adds an `HKCU\...\Run` entry for the App. `false` disables, the same way Task Manager does, every Run-key entry and Startup-folder shortcut that points into the App's folder.
+- **Hook:** an optional `apps/<id>.hook.ps1` runs last, for anything else, such as extensions, registry tweaks or scheduled tasks. Write it so it's safe to re-run. A scheduled task must not point at files in this repo, because the bootstrap's copy of the repo is deleted after the Run.
+
+## Tests
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-PcSetup.ps1
+```
