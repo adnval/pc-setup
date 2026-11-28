@@ -1,0 +1,7 @@
+{
+  "name": "LosslessCut",
+  "source": { "type": "github", "repo": "mifi/lossless-cut", "asset": "LosslessCut-win-x64.7z" },
+  "installer": { "type": "portable", "exe": "LosslessCut.exe" },
+  "startup": false,
+  "allowUnsigned": true
+}

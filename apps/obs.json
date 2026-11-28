@@ -1,0 +1,7 @@
+{
+  "name": "OBS Studio",
+  "source": { "type": "github", "repo": "obsproject/obs-studio", "asset": "OBS-Studio-*-Windows-x64-Installer.exe" },
+  "installer": { "type": "exe", "args": "/S" },
+  "detect": "%ProgramFiles%\\obs-studio\\bin\\64bit\\obs64.exe",
+  "startup": { "args": "--minimize-to-tray --startreplaybuffer" }
+}

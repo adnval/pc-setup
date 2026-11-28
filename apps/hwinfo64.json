@@ -1,0 +1,6 @@
+{
+  "name": "HWiNFO64",
+  "source": { "type": "direct", "url": "https://sourceforge.net/projects/hwinfo/files/latest/download" },
+  "installer": { "type": "portable", "exe": "HWiNFO64.exe" },
+  "startup": false
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Paint.NET",
+  "source": { "type": "github", "repo": "paintdotnet/release", "asset": "paint.net.*.install.x64.zip" },
+  "installer": { "type": "exe", "extract": "paint.net.*.install.x64.exe", "args": "/auto DESKTOPSHORTCUT=0" },
+  "detect": "%ProgramFiles%\\paint.net\\paintdotnet.exe",
+  "startup": false
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Helium",
+  "source": { "type": "github", "repo": "imputnet/helium-windows", "asset": "helium_*_x64-installer.exe" },
+  "installer": { "type": "exe", "args": "/S /SYSTEM" },
+  "detect": "%ProgramFiles%\\imput\\Helium\\Application\\chrome.exe",
+  "startup": false
+}

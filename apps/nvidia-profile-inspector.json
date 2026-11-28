@@ -1,0 +1,7 @@
+{
+  "name": "NVIDIA Profile Inspector",
+  "source": { "type": "github", "repo": "Orbmu2k/nvidiaProfileInspector", "asset": "nvidiaProfileInspector.zip" },
+  "installer": { "type": "portable", "exe": "nvidiaProfileInspector.exe" },
+  "startup": false,
+  "allowUnsigned": true
+}

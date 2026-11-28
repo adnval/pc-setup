@@ -1,6 +1,0 @@
-{
-  "name": "ripgrep",
-  "source": { "type": "github", "repo": "BurntSushi/ripgrep", "asset": "ripgrep-*-x86_64-pc-windows-msvc.zip" },
-  "installer": { "type": "portable", "exe": "rg.exe", "path": true },
-  "allowUnsigned": true
-}

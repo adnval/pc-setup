@@ -52,7 +52,11 @@ function Read-AppManifest([string]$Path) {
         'msi' { }
         'exe' { if ($null -eq (Get-Prop $installer 'args')) { throw "${id}: exe installer needs 'args' (its silent switches)" } }
         'portable' { if (-not (Get-Prop $installer 'exe')) { throw "${id}: portable installer needs 'exe'" } }
-        default { throw "${id}: installer.type must be 'msi', 'exe' or 'portable'" }
+        'script' { }
+        default { throw "${id}: installer.type must be 'msi', 'exe', 'portable' or 'script'" }
+    }
+    if ((Get-Prop $installer 'extract') -and $installerType -notin 'msi', 'exe') {
+        throw "${id}: 'extract' only applies to msi and exe installers"
     }
 
     $installDir = $null
@@ -73,10 +77,7 @@ function Read-AppManifest([string]$Path) {
         $configFiles += [pscustomobject]@{ Source = $cf.source; Target = $cf.target }
     }
 
-    $startup = Get-Prop $json 'startup'
-    if ($null -ne $startup -and $startup -isnot [bool] -and -not ($startup -is [pscustomobject])) {
-        throw "${id}: 'startup' must be true, false, or an object like { `"args`": `"...`" }"
-    }
+    $startup = ConvertTo-StartupSetting (Get-Prop $json 'startup') $id
 
     $hook = Join-Path (Split-Path -Parent $Path) "$id.hook.ps1"
 
@@ -94,6 +95,24 @@ function Read-AppManifest([string]$Path) {
         AllowUnsigned = [bool](Get-Prop $json 'allowUnsigned' $false)
         HookPath      = $(if (Test-Path -LiteralPath $hook) { $hook } else { $null })
     }
+}
+
+# Normalises a manifest's 'startup' value to $null (leave alone) or @{ Mode = 'on'|'off'; Args; Disable }.
+#   true | { "args": "..." }        -> on
+#   false | { "disable": ["Name"] } -> off, also pre-disabling the named Run entries
+function ConvertTo-StartupSetting($Value, [string]$Id) {
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [bool]) {
+        return [pscustomobject]@{ Mode = $(if ($Value) { 'on' } else { 'off' }); Args = ''; Disable = @() }
+    }
+    if ($Value -is [pscustomobject]) {
+        $args_ = Get-Prop $Value 'args'
+        $disable = Get-Prop $Value 'disable'
+        if ($null -ne $args_ -and $null -ne $disable) { throw "${Id}: 'startup' can have 'args' or 'disable', not both" }
+        if ($null -ne $disable) { return [pscustomobject]@{ Mode = 'off'; Args = ''; Disable = @($disable) } }
+        return [pscustomobject]@{ Mode = 'on'; Args = [string]$args_; Disable = @() }
+    }
+    throw "${Id}: 'startup' must be true, false, { `"args`": `"...`" } or { `"disable`": [...] }"
 }
 
 function Read-AppManifests([string]$AppsDir) {
@@ -199,9 +218,10 @@ function Find-ChecksumInText([string]$Text, [string]$FileName, [switch]$AssetSpe
 function Resolve-Download($App) {
     $src = $App.Source
     if ($src.type -eq 'direct') {
-        $ext = @{ msi = '.msi'; exe = '.exe'; portable = '' }[$App.InstallerType]
+        $ext = @{ msi = '.msi'; exe = '.exe'; portable = ''; script = '.ps1' }[$App.InstallerType]
         $leaf = [IO.Path]::GetFileName(([Uri]$src.url).AbsolutePath)
-        $fileName = $(if ($App.InstallerType -eq 'portable' -and $leaf) { $leaf } else { "$($App.Id)$ext" })
+        $archive = $App.InstallerType -eq 'portable' -or (Get-Prop $App.Installer 'extract')
+        $fileName = $(if ($archive -and $leaf) { $leaf } else { "$($App.Id)$ext" })
         return @{ Url = $src.url; FileName = $fileName; Expected = @() }
     }
 
@@ -215,7 +235,7 @@ function Resolve-Download($App) {
     }
     $checksumAsset = $release.assets | Where-Object {
         $_.name -in @("$($asset.name).sha256", "$($asset.name).sha256sum") -or
-        $_.name -match '(?i)^(sha256sums?(\.txt)?|checksums?(\.txt)?|.*[-_.]sha256sums?(\.txt)?|.*[-_.]checksums?(\.txt)?)$'
+        ($_.name -match '(?i)(sha256sums?|checksums?)' -and $_.name -notmatch '(?i)\.(sig|asc|minisig|pem)$')
     }
     foreach ($ca in @($checksumAsset)) {
         $text = (Invoke-WebRequest -UseBasicParsing -Headers @{ 'User-Agent' = 'pc-setup' } -Uri $ca.browser_download_url).Content
@@ -254,6 +274,17 @@ function Get-ArchiveRoot([string]$Dir) {
     $items = @(Get-ChildItem -LiteralPath $Dir -Force)
     if ($items.Count -eq 1 -and $items[0].PSIsContainer) { return $items[0].FullName }
     return $Dir
+}
+
+# Extracts an archive and returns the single file in it matching $Pattern (searched recursively).
+function Expand-Installer([string]$Archive, [string]$Pattern, [string]$WorkDir) {
+    $out = Join-Path $WorkDir 'installer-extract'
+    New-Item -ItemType Directory -Path $out | Out-Null
+    & $script:TarExe -xf $Archive -C $out
+    if ($LASTEXITCODE -ne 0) { throw "tar could not extract $([IO.Path]::GetFileName($Archive))" }
+    $found = @(Get-ChildItem -LiteralPath $out -Recurse -File | Where-Object { $_.Name -like $Pattern })
+    if ($found.Count -ne 1) { throw "archive has $($found.Count) files matching '$Pattern' (need exactly 1)" }
+    return $found[0].FullName
 }
 
 function Install-PortableApp($App, [string]$Archive, [string]$WorkDir) {
@@ -356,18 +387,30 @@ function Find-StartupEntries([string]$Dir) {
     return $found
 }
 
+$script:UserStartupApproved = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'
+
 function Set-AppStartup($App) {
     $startup = $App.Startup
     if ($null -eq $startup) { return }
-    if ($startup -is [bool] -and -not $startup) {
+    if ($startup.Mode -eq 'off') {
         foreach ($entry in Find-StartupEntries $App.InstallDir) { Set-StartupApproved $entry.Approved $entry.Name $false }
+        foreach ($name in $startup.Disable) { Set-StartupApproved $script:RunLocations[0].Approved $name $false }
         return
     }
-    $startArgs = Get-Prop $startup 'args' ''
-    $command = ('"{0}" {1}' -f $App.DetectPath, $startArgs).Trim()
-    $run = $script:RunLocations[0]
-    New-ItemProperty -Path $run.Run -Name $App.Name -PropertyType String -Value $command -Force | Out-Null
-    Set-StartupApproved $run.Approved $App.Name $true
+    # On: enable the App's own startup entries if it registered any; otherwise use our Startup-folder shortcut.
+    $ours = "$($App.Name).lnk"
+    $theirs = @(Find-StartupEntries $App.InstallDir | Where-Object { -not ($_.Approved -eq $script:UserStartupApproved -and $_.Name -eq $ours) })
+    if ($theirs.Count) {
+        foreach ($entry in $theirs) { Set-StartupApproved $entry.Approved $entry.Name $true }
+        return
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) $ours))
+    $lnk.TargetPath = $App.DetectPath
+    $lnk.Arguments = $startup.Args
+    $lnk.WorkingDirectory = Split-Path -Parent $App.DetectPath
+    $lnk.Save()
+    Set-StartupApproved $script:UserStartupApproved $ours $true
 }
 
 # ---------------------------------------------------------------- one App, end to end
@@ -384,8 +427,16 @@ function Install-App($App, [string]$ConfigsDir, [string]$WorkDir) {
     if ($App.Sha256) { $expected += @{ Hash = $App.Sha256; From = 'manifest sha256' } }
     Assert-Hashes $file $expected
 
+    $pattern = Get-Prop $App.Installer 'extract'
+    if ($pattern) { $file = Expand-Installer $file $pattern $appDir }
+
     Write-Host "  installing ($($App.InstallerType))"
     switch ($App.InstallerType) {
+        'script' {
+            Assert-Signature $file $App
+            $scriptArgs = Get-Prop $App.Installer 'args' ''
+            Invoke-Installer 'powershell.exe' ('-NoProfile -ExecutionPolicy Bypass -File "{0}" {1}' -f $file, $scriptArgs).Trim()
+        }
         'msi' {
             Assert-Signature $file $App
             Invoke-Installer 'msiexec.exe' ('/i "{0}" /qn /norestart {1}' -f $file, (Get-Prop $App.Installer 'args' ''))
@@ -426,6 +477,6 @@ function Invoke-PcSetup($Apps, [string]$ConfigsDir) {
     return $results
 }
 
-Export-ModuleMember -Function Read-AppManifest, Read-AppManifests, Test-AppInstalled, Update-Selection, Show-AppMenu,
+Export-ModuleMember -Function ConvertTo-StartupSetting, Expand-Installer, Read-AppManifest, Read-AppManifests, Test-AppInstalled, Update-Selection, Show-AppMenu,
     Select-ReleaseAsset, Find-ChecksumInText, Get-CommandExecutable, Test-PathInside, Get-ArchiveRoot,
     Find-StartupEntries, Install-ConfigFiles, Install-App, Invoke-PcSetup

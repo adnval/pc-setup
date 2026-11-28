@@ -1,0 +1,8 @@
+{
+  "name": "Fishstrap",
+  "source": { "type": "github", "repo": "fishstrap/fishstrap", "asset": "Fishstrap.exe" },
+  "installer": { "type": "exe", "args": "-quiet" },
+  "detect": "%LOCALAPPDATA%\\Fishstrap\\Fishstrap.exe",
+  "startup": false,
+  "allowUnsigned": true
+}

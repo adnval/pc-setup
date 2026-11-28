@@ -1,0 +1,7 @@
+{
+  "name": "Logitech G HUB",
+  "source": { "type": "direct", "url": "https://download01.logi.com/web/ftp/pub/techsupport/gaming/lghub_installer.exe" },
+  "installer": { "type": "exe", "args": "--silent" },
+  "detect": "%ProgramFiles%\\LGHUB\\lghub.exe",
+  "startup": true
+}
