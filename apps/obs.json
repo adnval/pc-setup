@@ -3,11 +3,11 @@
   "source": { "type": "github", "repo": "obsproject/obs-studio", "asset": "OBS-Studio-*-Windows-x64-Installer.exe" },
   "installer": { "type": "exe", "args": "/S" },
   "detect": "%ProgramFiles%\\obs-studio\\bin\\64bit\\obs64.exe",
-  "startup": { "args": "--minimize-to-tray --startreplaybuffer" },
   "configFiles": [
-    {"source": "obs/user.ini", "target": "%APPDATA%\\obs-studio\\user.ini"},
-    {"source": "obs/basic.ini", "target": "%APPDATA%\\obs-studio\\basic\\profiles\\MAIN_PROFILE\\basic.ini"},
-    {"source": "obs/recordEncoder.json", "target": "%APPDATA%\\obs-studio\\basic\\profiles\\MAIN_PROFILE\\recordEncoder.json"},
-    {"source": "obs/MAIN_SCENES.json", "target": "%APPDATA%\\obs-studio\\basic\\scenes\\MAIN_SCENES.json"}
-  ]
+    { "source": "obs/user.ini", "target": "%APPDATA%\\obs-studio\\user.ini" },
+    { "source": "obs/basic.ini", "target": "%APPDATA%\\obs-studio\\basic\\profiles\\MAIN_PROFILE\\basic.ini" },
+    { "source": "obs/recordEncoder.json", "target": "%APPDATA%\\obs-studio\\basic\\profiles\\MAIN_PROFILE\\recordEncoder.json" },
+    { "source": "obs/MAIN_SCENES.json", "target": "%APPDATA%\\obs-studio\\basic\\scenes\\MAIN_SCENES.json" }
+  ],
+  "startup": { "args": "--minimize-to-tray --startreplaybuffer" }
 }
