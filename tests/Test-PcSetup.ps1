@@ -30,6 +30,30 @@ try {
     $apps = @(Read-AppManifests (Join-Path $PSScriptRoot '..\apps'))
     Check 'sample manifests load'     { $apps.Count -ge 1 -and ($apps | Where-Object { -not $_.Name }).Count -eq 0 }
 
+    # --- repo contents: the repo is public, and configs/ must match the manifests
+    $configRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\configs')).Path
+    $configFiles = @(Get-ChildItem $configRoot -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($configRoot.Length + 1) })
+    $secretNames = 'service.json', 'RobloxCookies.dat', 'appStorage.json'   # OBS stream key, Roblox login
+    $secrets = @($configFiles | Where-Object { ($secretNames -contains (Split-Path -Leaf $_)) -or ($_ -split '\\' -contains 'leveldb') })   # Discord token
+    Check 'no secret files in configs/' { if ($secrets) { Write-Host "  secret: $($secrets -join ', ')" }; -not $secrets }
+    $referenced = @($apps | ForEach-Object { $_.ConfigFiles } | ForEach-Object { $_.Source -replace '/', '\' })
+    $missing = @($referenced | Where-Object { $configFiles -notcontains $_ })
+    Check 'every Config File source exists' { if ($missing) { Write-Host "  missing: $($missing -join ', ')" }; -not $missing }
+    $orphans = @($configFiles | Where-Object { $referenced -notcontains $_ })
+    Check 'every file in configs/ is used' { if ($orphans) { Write-Host "  unused: $($orphans -join ', ')" }; -not $orphans }
+
+    # --- manifest layout: same field order and formatting in every App Manifest
+    $fieldOrder = 'name', 'source', 'installer', 'detect', 'configFiles', 'startup', 'sha256', 'allowUnsigned'
+    $layout = @(Get-ChildItem (Join-Path $PSScriptRoot '..\apps') -Filter *.json | ForEach-Object {
+        $raw = [IO.File]::ReadAllText($_.FullName)
+        $keys = @(($raw | ConvertFrom-Json).PSObject.Properties.Name)
+        $known = @($fieldOrder | Where-Object { $keys -contains $_ })
+        if (($keys -join ',') -ne ($known -join ',')) { "$($_.Name): fields $($keys -join ', ')" }
+        if ($raw -notmatch '\n$') { "$($_.Name): no trailing newline" }
+        if ($raw -match '(?m)^(  )*( |\t)\S') { "$($_.Name): indent is not 2 spaces" }
+    })
+    Check 'manifests share one layout' { if ($layout) { $layout | ForEach-Object { Write-Host "  $_" } }; -not $layout }
+
     $bad = Join-Path $tmp 'bad'; New-Item -ItemType Directory $bad | Out-Null
     Set-Content (Join-Path $bad 'p.json') '{ "name": "Some Tool", "source": { "type": "direct", "url": "https://e/p.zip" }, "installer": { "type": "portable", "exe": "bin\\tool.exe" } }'
     Check 'portable detect path'      { (Read-AppManifest (Join-Path $bad 'p.json')).DetectPath -eq (Join-Path $env:ProgramFiles 'Some Tool\bin\tool.exe') }

@@ -1,0 +1,6 @@
+# This repo is public. These files hold logins or keys; never copy them into configs/.
+# tests/Test-PcSetup.ps1 also fails if one gets force-added.
+service.json
+RobloxCookies.dat
+appStorage.json
+leveldb/
