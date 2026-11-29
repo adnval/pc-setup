@@ -3,5 +3,6 @@
   "source": { "type": "github", "repo": "ip7z/7zip", "asset": "7z*-x64.msi" },
   "installer": { "type": "msi" },
   "detect": "%ProgramFiles%\\7-Zip\\7z.exe",
+  "startup": false,
   "allowUnsigned": true
 }

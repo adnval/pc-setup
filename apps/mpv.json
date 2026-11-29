@@ -2,9 +2,9 @@
   "name": "mpv",
   "source": { "type": "github", "repo": "shinchiro/mpv-winbuild-cmake", "asset": "mpv-x86_64-v3-*-git-*.7z" },
   "installer": { "type": "portable", "exe": "mpv.exe", "path": true },
-  "startup": false,
-  "allowUnsigned": true,
   "configFiles": [
-    {"source": "mpv/mpv.conf", "target": "%APPDATA%\\mpv\\mpv.conf"}
-  ]
+    { "source": "mpv/mpv.conf", "target": "%APPDATA%\\mpv\\mpv.conf" }
+  ],
+  "startup": false,
+  "allowUnsigned": true
 }
